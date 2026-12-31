@@ -1,0 +1,63 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhà Văn Học Mạng chào 2027</title><style>body{margin:0;background:#000;color:#fff;font:15px "Be Vietnam Pro",sans-serif;text-align:center}canvas{width:100%;max-height:85vh;object-fit:contain}nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:8px}button{font:inherit;padding:6px 14px}</style>
+<canvas id="cv" width="1280" height="720"></canvas><nav><button id="play">Phát lại</button><span id="dbg" hidden><button id="prev">Cảnh trước</button> <b id="num"></b> <button id="next">Cảnh sau</button></span><button id="rec">Xuất video</button><label>Chọn 8 ảnh <input type="file" id="pic" accept="image/*" multiple></label><label>Nhạc nền <input type="file" id="mus" accept="audio/*"></label></nav><audio id="au" loop></audio>
+<script>
+// ===== CẤU HÌNH (đổi được qua URL: ?debug=3&speed=1.5&view=mobile) =====
+const Q=new URLSearchParams(location.search);
+let SPEED=+Q.get('speed')||1;      // 1 = thường, 2 = nhanh gấp đôi, 0.5 = chậm một nửa
+let DEBUG=+Q.get('debug')||0;      // 0 = chạy như video, 1..8 = chỉ chạy cảnh đó
+const VIEW=Q.get('view')||'auto';  // 'auto' | 'mobile' | 'laptop'
+const MOBILE=VIEW=='mobile'||(VIEW=='auto'&&matchMedia('(orientation:portrait)').matches);
+// THAY ẢNH: điền đường dẫn (vd "anh/1.jpg") theo đúng thứ tự cảnh, hoặc bấm "Chọn 8 ảnh"
+const IMG=["Images/1.png","Images/2.png","Images/3.png","Images/4.png","Images/5.png","Images/6.png","Images/7.png","Images/8.png"];
+// SỬA LỜI: [tiêu đề, nội dung]
+const S=[
+["Tháng 7, 2026", "Một hành trình nhỏ bắt đầu. Nhà Văn Học Mạng chính thức mở những trang đầu tiên, chờ đón những câu chuyện được viết nên."],
+ ["750 tác giả", "750 người viết đã tìm đến đây, mang theo những ý tưởng, những ước mơ và cả những câu chuyện mà họ muốn được sẻ chia."],
+  ["322 tác phẩm", "Cùng 3.366 chương truyện được viết tiếp mỗi ngày. Có những câu chuyện bắt đầu từ một ý tưởng nhỏ, rồi dần trở thành cả một thế giới."],
+  ["8,042 triệu chữ", "Từng ấy con chữ được góp nhặt từ những đêm miệt mài, những lần sửa đi viết lại và biết bao tâm tư gửi gắm trên từng trang viết."],
+  ["750 thành viên", "Cùng 66.657 lượt xem, đó không chỉ là những con số, mà còn là sự hiện diện của những người viết, người đọc đã cùng nhau giữ cho những câu chuyện tiếp tục được lan tỏa."],
+  ["Gửi tác giả", "Chúc bạn một năm mới luôn dồi dào ý tưởng, giữ được ngọn lửa sáng tạo và niềm vui mỗi khi cầm bút. Mong rằng dù hành trình có dài đến đâu, bạn vẫn đủ kiên nhẫn để đưa câu chuyện của mình đi đến trang cuối cùng."],
+  ["Gửi độc giả", "Cảm ơn bạn đã ghé đọc, đã kiên nhẫn chờ đợi từng chương mới và dành những lời động viên cho người viết. Chúc bạn năm mới tìm thấy thật nhiều câu chuyện hay, và biết đâu, sẽ có một câu chuyện khiến bạn nhớ mãi không quên."],
+  ["Chúc mừng năm mới 2027", "Một năm mới lại mở ra, mang theo những câu chuyện chưa kể và những hành trình chưa bắt đầu. Người viết, người đọc, chúng ta hãy cùng nhau bước sang chương mới nhé!"]
+];
+function draw(i,k){x.fillStyle='#3b1f2b';x.fillRect(0,0,W,CH);x.fillStyle='#fbf8ef';
+const flip=Math.max(0,1-k);
+if(MOBILE){x.fillRect(30,30,660,1220);photo(i,60,60,600,620,1+k*.005);
+const g=x.createLinearGradient(0,700,0,750);g.addColorStop(0,'#0003');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(30,700,660,50);
+words(i,360,810,590,k,'#7a1f33','#2b2b2b',58);x.fillStyle='#eee8d8';x.fillRect(30,700,660,550*flip)}
+else{x.fillRect(60,50,1160,620);photo(i,90,80,520,560,1+k*.005);
+const g=x.createLinearGradient(640,0,690,0);g.addColorStop(0,'#0003');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(640,50,50,620);
+words(i,930,240,470,k,'#7a1f33','#2b2b2b',52);x.fillStyle='#eee8d8';x.fillRect(640,50,580*flip,620)}}
+cv.width=MOBILE?720:1280;cv.height=MOBILE?1280:720;
+const x=cv.getContext('2d'),W=MOBILE?720:1280,CH=MOBILE?1280:720,D=6,T=S.length*D,im=[];let t0=performance.now(),P=[],nf=0,mr,ac,dest;
+function load(i,src){const a=new Image();a.onload=()=>im[i]=a;a.src=src}
+IMG.forEach((s,i)=>s&&load(i,s));
+pic.onchange=()=>[...pic.files].slice(0,8).forEach((f,i)=>load(i,URL.createObjectURL(f)));
+mus.onchange=()=>{au.src=URL.createObjectURL(mus.files[0])};
+function photo(i,X,Y,w,h,z){x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();const a=im[i];
+if(a){const s=Math.max(w/a.width,h/a.height)*z,aw=a.width*s,ah=a.height*s;x.drawImage(a,X+(w-aw)/2+(i%2?1:-1)*(z-1)*w/3,Y+(h-ah)/2,aw,ah)}
+else{const g=x.createLinearGradient(X,Y,X+w,Y+h);g.addColorStop(0,`hsl(${i*45+200},45%,45%)`);g.addColorStop(1,`hsl(${i*45+260},50%,18%)`);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle='#fff9';x.font='28px "Be Vietnam Pro"';x.textAlign='center';x.fillText('Khung ảnh '+(i+1),X+w/2,Y+h*.3)}x.restore()}
+function text(str,X,Y,max,size,font,color){x.font=`${size}px ${font}`;x.fillStyle=color;x.textAlign='center';let l='';
+for(const w of str.split(' ')){if(l&&x.measureText(l+w).width>max){x.fillText(l,X,Y);Y+=size*1.4;l=''}l+=w+' '}x.fillText(l,X,Y);return Y+size*1.4}
+function words(i,X,Y,max,k,c1,c2,size=56){const e=Math.min(1,k/1.2);x.save();x.globalAlpha=e;const y=text(S[i][0],X,Y+(1-e)*30,max,size,'700 "Playfair Display"',c1);x.globalAlpha=Math.max(0,Math.min(1,(k-.7)));text(S[i][1],X,y+10,max,MOBILE?36:30,'"Be Vietnam Pro"',c2);x.restore()}
+function fire(dt){if((nf-=dt)<0){nf=.35;const X=80+Math.random()*(W-160),Y=60+Math.random()*CH*.4,h=Math.random()*360;for(let i=0;i<70;i++){const a=i*.0898,v=60+Math.random()*180;P.push({x:X,y:Y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1.5,h})}}}
+function sparks(dt){x.save();x.globalCompositeOperation='lighter';P=P.filter(p=>(p.l-=dt)>0);for(const p of P){p.v+=70*dt;x.strokeStyle=`hsla(${p.h},100%,65%,${Math.min(1,p.l)})`;x.lineWidth=3;x.beginPath();x.moveTo(p.x,p.y);p.x+=p.u*dt;p.y+=p.v*dt;x.lineTo(p.x-p.u*.04,p.y-p.v*.04);x.stroke()}x.restore()}
+let last=0;
+function frame(now){const el=Math.max(0,(now-t0)/1000)*SPEED,real=Math.min(.05,Math.max(0,(now-last)/1000)),dt=real*SPEED;last=now;
+let i,k;if(DEBUG){i=DEBUG-1;k=Math.min(el,D-.5)}else{const t=Math.min(T-.001,el);i=t/D|0;k=t-i*D}
+draw(i,k);if(i>=5)fire(dt);sparks(dt);
+const out=!DEBUG&&i<S.length-1?(k-D+.4)*2.5:0;
+x.fillStyle=`rgba(0,0,0,${Math.max(0,1-k*2.5,out)})`;x.fillRect(0,0,W,CH);
+if(mr&&mr.state=='recording'&&el>=T){mr.stop();au.pause()}requestAnimationFrame(frame)}
+function start(){t0=performance.now();P=[];nf=0;if(au.src){au.currentTime=0;au.play()}}
+function scene(n){DEBUG=(n-1+S.length)%S.length+1;label();start()}
+function label(){dbg.hidden=!DEBUG;num.textContent=`Cảnh ${DEBUG}/${S.length}`}
+prev.onclick=()=>scene(DEBUG-1);next.onclick=()=>scene(DEBUG+1);
+onkeydown=e=>{if(DEBUG&&e.key=='ArrowLeft')scene(DEBUG-1);if(DEBUG&&e.key=='ArrowRight')scene(DEBUG+1)};
+DEBUG=Math.min(S.length,Math.max(0,DEBUG|0));label();
+play.onclick=start;
+rec.onclick=()=>{try{DEBUG=0;label();const s=cv.captureStream(30);if(au.src){if(!ac){ac=new AudioContext();dest=ac.createMediaStreamDestination();const n=ac.createMediaElementSource(au);n.connect(dest);n.connect(ac.destination)}ac.resume();s.addTrack(dest.stream.getAudioTracks()[0])}
+const c=[],type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';mr=new MediaRecorder(s,{mimeType:type,videoBitsPerSecond:8e6});mr.ondataavailable=e=>c.push(e.data);
+mr.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(c,{type}));a.download='chao-2027.'+type.slice(6);a.click()};start();mr.start()}catch(e){rec.textContent='Lỗi: hãy chọn ảnh bằng nút "Chọn 8 ảnh"'}};
+document.fonts.load('700 40px "Playfair Display"','ữ');document.fonts.load('30px "Be Vietnam Pro"','ữ');requestAnimationFrame(frame);
+</script>

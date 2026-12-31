@@ -1,0 +1,141 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chào 2027</title>
+<script type="application/json" id="keepsake-manifest">
+{
+ "version": 1,
+ "slots": {
+  "writing_days": {
+   "type": "number",
+   "label": "Số ngày đăng chương",
+   "sample": 64
+  },
+  "chapters_published": {
+   "type": "number",
+   "label": "Chương đã đăng",
+   "sample": 48
+  },
+  "words_written": {
+   "type": "number",
+   "label": "Số chữ đã viết",
+   "sample": 126000
+  },
+  "new_novels": {
+   "type": "number",
+   "label": "Truyện mới",
+   "sample": 2
+  },
+  "reads": {
+   "type": "number",
+   "label": "Lượt đọc nhận được",
+   "sample": 3200
+  },
+  "new_followers": {
+   "type": "number",
+   "label": "Người theo dõi mới",
+   "sample": 45
+  },
+  "comments_received": {
+   "type": "number",
+   "label": "Bình luận nhận được",
+   "sample": 130
+  },
+  "nominations_received": {
+   "type": "number",
+   "label": "Đề cử nhận được",
+   "sample": 27
+  },
+  "top_novel": {
+   "type": "novel",
+   "label": "Truyện được đọc nhiều nhất",
+   "sample": {
+    "title": "Người Giữ Đèn",
+    "chapters": 42,
+    "cover": null,
+    "slug": "mau",
+    "genres": "Điền văn"
+   }
+  },
+  "top_fan": {
+   "type": "person",
+   "label": "Độc giả gắn bó nhất",
+   "sample": {
+    "name": "Mọt Sách",
+    "avatar": null,
+    "chapters": 42
+   }
+  }
+ }
+}
+</script><style>body{margin:0;background:#000;color:#fff8e7;font:15px system-ui,sans-serif;text-align:center}canvas{display:block;margin:auto;max-width:100%;max-height:85vh;max-height:85dvh}nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:8px}button{font:inherit;padding:6px 14px}.m nav{gap:8px}.m button{min-height:44px}.m canvas{max-height:80dvh}</style></head><body>
+<canvas id="cv"></canvas><nav><button id="play">Phát lại</button><span id="dbg" hidden><button id="prev">Cảnh trước</button> <b id="num"></b> <button id="next">Cảnh sau</button></span><button id="rec">Xuất video</button><label>Nhạc nền <input type="file" id="mus" accept="audio/*"></label></nav><audio id="au" loop></audio>
+<div id="data" hidden>
+<section><img class="av" data-ks-src="user.avatar" alt=""><p>Nhà Văn Học Mạng gửi <b data-ks="user.displayName"></b></p><h1>Một năm cầm bút<br>của bạn</h1><p>Mỗi chương bạn viết đều có người chờ đọc.</p><p>Cuộn xuống để lật trang ↓</p></section>
+<section><h2>Bạn đã viết</h2><div class="g"><div class="c" data-ks-show="writing_days"><b data-ks="writing_days"></b><span>ngày đăng chương</span></div><div class="c" data-ks-show="chapters_published"><b data-ks="chapters_published"></b><span>chương</span></div><div class="c" data-ks-show="words_written"><b data-ks="words_written"></b><span>chữ</span></div><div class="c" data-ks-show="new_novels"><b data-ks="new_novels"></b><span>truyện mới</span></div></div></section><section><h2>Độc giả đã đáp lại</h2><div class="g"><div class="c" data-ks-show="reads"><b data-ks="reads"></b><span>lượt đọc</span></div><div class="c" data-ks-show="new_followers"><b data-ks="new_followers"></b><span>người theo dõi mới</span></div><div class="c" data-ks-show="comments_received"><b data-ks="comments_received"></b><span>bình luận</span></div><div class="c" data-ks-show="nominations_received"><b data-ks="nominations_received"></b><span>phiếu đề cử</span></div></div></section><section data-ks-show="top_novel"><h2>Đứa con tinh thần được yêu nhất</h2><img class="cv" data-ks-src="top_novel.cover" alt=""><h3 data-ks="top_novel.title"></h3><p data-ks="top_novel.genres"></p></section><section data-ks-show="top_fan"><h2>Người đồng hành cùng bạn</h2><img class="av" data-ks-src="top_fan.avatar" alt=""><h3 data-ks="top_fan.name"></h3><p data-ks-show="top_fan.chapters">đã đọc <b data-ks="top_fan.chapters"></b> chương</p></section>
+<section><h1>Chúc mừng năm mới 2027</h1><p style="max-width:34ch">Cảm ơn bạn đã viết nên những thế giới để người khác ghé vào. Năm mới ý tưởng dồi dào, tay viết bền bỉ.</p></section></div>
+<script>
+// URL: ?speed=1.5&debug=3&view=mobile|laptop&demo=1
+const Q=new URLSearchParams(location.search),SPEED=+Q.get('speed')||1,VIEW=Q.get('view')||'auto';
+const DEMO=Q.get('demo')=='1'||location.protocol=='file:';
+let DEBUG=Math.max(0,+Q.get('debug')|0),MOBILE,W,H,S=[],t0=performance.now(),last=0,P=[],nf=0,mr,ac,dest;
+const D=6,x=cv.getContext('2d'),SL=JSON.parse(document.getElementById('keepsake-manifest').textContent).slots,cache={};
+function device(){if(mr&&mr.state=='recording')return;
+const phone=navigator.userAgentData?.mobile||/Android.*Mobile|iPhone|iPod|Windows Phone/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
+MOBILE=VIEW=='mobile'||(VIEW=='auto'&&(phone||matchMedia('(orientation:portrait)').matches));document.body.classList.toggle('m',MOBILE);
+W=MOBILE?720:1280;H=MOBILE?1280:720;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}}
+// ---- đọc biến: nền tảng điền vào #data; DEMO dùng "sample" trong manifest ----
+const el=k=>data.querySelector(`[data-ks="${k}"]`);
+function shown(e){for(;e&&e!=data;e=e.parentElement)if(e.hidden||e.style.display=='none')return false;return true}
+function val(k){const[a,b]=k.split('.');if(DEMO&&a=='user')return b=='displayName'?'Bạn':'';
+if(DEMO){const s=SL[a]&&SL[a].sample;return s==null?'':b?s[b]??'':s}
+const e=el(k);if(!e||!shown(e))return'';return e.textContent.trim()}
+function src(k){if(DEMO)return'';const e=data.querySelector(`[data-ks-src="${k}"]`);return e&&e.getAttribute('src')||''}
+function img(u){if(!u)return null;if(!cache[u]){const a=cache[u]=new Image();a.crossOrigin='anonymous';a.src=u}return cache[u].complete&&cache[u].naturalWidth?cache[u]:null}
+const fmt=v=>/^\d+$/.test(v)?(+v).toLocaleString('vi-VN'):v;
+const rows=list=>list.map(([k,l])=>[fmt(String(val(k))),l]).filter(r=>r[0]&&r[0]!='0');
+function items(){if(DEMO)return SL.top_genres.sample.map(g=>[g.name,g.count+' chương']);
+return[...data.querySelectorAll('#genres p')].map(p=>[p.querySelector('[data-ks="item.name"]').textContent,p.querySelector('[data-ks="item.count"]').textContent+' chương']).filter(r=>r[0])}
+function build(){const st=(t,l)=>{const r=rows(l);return r.length?[['h2',t],['grid',r]]:[]},nv=val('top_novel.title'),fan=val('top_fan.name'),ch=val('top_fan.chapters');
+return[[['av','user.avatar'],['p','Nhà Văn Học Mạng gửi '+b(val('user.displayName'))],['h1','Một năm cầm bút\ncủa bạn'],['p','Mỗi chương bạn viết đều có người chờ đọc.']],
+st('Bạn đã viết',[['writing_days','ngày đăng chương'],['chapters_published','chương'],['words_written','chữ'],['new_novels','truyện mới']]),
+st('Độc giả đã đáp lại',[['reads','lượt đọc'],['new_followers','người theo dõi mới'],['comments_received','bình luận'],['nominations_received','phiếu đề cử']]),
+nv?[['h2','Đứa con tinh thần được yêu nhất'],['cv','top_novel.cover'],['h3',nv],['p',val('top_novel.genres')]]:[],
+fan?[['h2','Người đồng hành cùng bạn'],['av','top_fan.avatar'],['h3',fan],['p',ch&&`đã đọc ${b(fmt(String(ch)))} chương`]]:[],
+[['h1','Chúc mừng năm mới 2027'],['p','Cảm ơn bạn đã viết nên những thế giới để người khác ghé vào. Năm mới ý tưởng dồi dào, tay viết bền bỉ.']]].filter(e=>e.length).map(els=>({els}))}
+// ---- vẽ lại đúng thiết kế của mẫu cuộn ----
+const G='#ffd978',C='#fff8e7',M='\u0001',b=t=>M+t+M,SERIF='Georgia,"Times New Roman",serif',SANS='system-ui,"Segoe UI",Roboto,sans-serif';
+const STY={h1:[SERIF,700,0,G,1.25],h2:[SERIF,700,0,C,1.25],h3:[SERIF,700,22,C,1.25],p:[SANS,400,18,C,1.6]};
+function layout(str,type,max){const[f,w,z,c,lh]=STY[type],size=type=='h1'?(MOBILE?40:64):type=='h2'?(MOBILE?26:36):z;
+const font=`${w} ${size}px ${f}`,bold=`700 ${size}px ${SERIF}`,lines=[[]];let width=0,gold=false;
+for(const para of String(str).split('\n')){for(const[n,seg]of para.split(M).entries()){if(n)gold=!gold;for(const word of seg.split(' ').filter(Boolean)){x.font=gold?bold:font;const ww=x.measureText(word).width,sp=x.measureText(' ').width;
+if(width&&width+sp+ww>max){lines.push([]);width=0}const L=lines[lines.length-1];L.push({word,ww,sp:width?sp:0,font:x.font,color:gold?G:c});width+=(width?sp:0)+ww}}lines.push([]);width=0}
+lines.pop();const row=size*lh;return{h:lines.length*row,draw(cx,y){x.textAlign='left';x.textBaseline='middle';lines.forEach((L,n)=>{let X=cx-L.reduce((a,t)=>a+t.sp+t.ww,0)/2;for(const t of L){X+=t.sp;x.font=t.font;x.fillStyle=t.color;x.fillText(t.word,X,y+n*row+row/2);X+=t.ww}})}}}
+function round(X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+function block([type,v],max){
+if(type=='av'){const a=img(src(v));return a&&{h:96,draw(cx,y){x.save();x.beginPath();x.arc(cx,y+48,48,0,7);x.clip();const k=Math.max(96/a.width,96/a.height);x.drawImage(a,cx-a.width*k/2,y+48-a.height*k/2,a.width*k,a.height*k);x.restore()}}}
+if(type=='cv'){const a=img(src(v));if(!a)return null;const h=Math.min(260,170*a.height/a.width),w=h*a.width/a.height;return{h,draw(cx,y){x.save();x.shadowColor='#0008';x.shadowBlur=30;x.shadowOffsetY=12;x.fillStyle='#000';round(cx-w/2,y,w,h,8);x.fill();x.shadowColor='transparent';x.clip();x.drawImage(a,cx-w/2,y,w,h);x.restore()}}}
+if(type=='grid'){const cols=Math.min(v.length,MOBILE?2:4),gap=14,cw=(Math.min(max,760)-gap*(cols-1))/cols,ch=116,nr=Math.ceil(v.length/cols);
+return{h:nr*ch+(nr-1)*gap,draw(cx,y){v.forEach(([num,label],n)=>{const r=n/cols|0,inRow=Math.min(cols,v.length-r*cols),X=cx-(inRow*cw+(inRow-1)*gap)/2+(n%cols)*(cw+gap),Y=y+r*(ch+gap);
+x.strokeStyle='#ffd97866';x.lineWidth=1;round(X,Y,cw,ch,14);x.stroke();x.textAlign='center';x.textBaseline='middle';x.fillStyle=G;x.font=`700 38px ${SERIF}`;x.fillText(num,X+cw/2,Y+44,cw-16);x.fillStyle=C;x.font=`16px ${SANS}`;x.fillText(label,X+cw/2,Y+88,cw-12)})}}}
+return v?layout(v,type,type=='p'?Math.min(max,520):max):null}
+const RING=[[70,0],[61,35],[35,61],[0,70],[-35,61],[-61,35],[-70,0],[-61,-35],[-35,-61],[0,-70],[35,-60],[61,-35]];
+const FW=[[49,25,202],[91,12,37],[76,18,187],[82,13,259],[35,10,44],[63,59,35],[38,17,282],[62,13,289],[23,34,322]];
+function fireworks(k,w,h){FW.forEach(([l,t,hue],n)=>{const a=k-n*.3;if(a<0)return;const p=a%2.7/2.7,e=1-(1-p)**2,sc=1.4*e;x.globalAlpha=p<.7?1:(1-p)/.3;x.fillStyle=`hsl(${hue},95%,68%)`;
+for(const[dx,dy]of RING){x.beginPath();x.arc(w*l/100+dx*sc,h*t/100+dy*sc+14*e,2.5*sc,0,7);x.fill()}});x.globalAlpha=1}
+function draw(i,k){const z=MOBILE?2:1.25,w=W/z,h=H/z,s=S[i];x.setTransform(1,0,0,1,0,0);x.fillStyle='#0f2f3a';x.fillRect(0,0,W,H);if(i%2){x.fillStyle='#0003';x.fillRect(0,0,W,H)}x.setTransform(z,0,0,z,0,0);
+if(i==S.length-1)fireworks(k,w,h);
+const els=s.els.map(e=>block(e,w-40)).filter(Boolean),total=els.reduce((a,e)=>a+e.h,0)+14*(els.length-1),f=Math.min(1,(h-40)/total);
+x.translate(w/2,h/2);x.scale(f,f);let y=-total/2;els.forEach((e,n)=>{const p=Math.max(0,Math.min(1,(k-n*.25)/.8)),q=1-(1-p)**3;x.globalAlpha=q;e.draw(0,y+50*(1-q));y+=e.h+14});x.globalAlpha=1;x.setTransform(1,0,0,1,0,0)}
+function frame(now){device();S=build();const T=S.length*D,e=Math.max(0,(now-t0)/1000)*SPEED,dt=Math.min(.05,Math.max(0,(now-last)/1000))*SPEED;last=now;
+let i,k;if(DEBUG){i=Math.min(DEBUG,S.length)-1;k=Math.min(e,D-.5);num.textContent=`Cảnh ${i+1}/${S.length}`}else{const t=Math.min(T-.001,e);i=t/D|0;k=t-i*D}
+draw(i,k);
+const out=!DEBUG&&i<S.length-1?(k-D+.4)*2.5:0;x.fillStyle=`rgba(0,0,0,${Math.max(0,1-k*2.5,out)})`;x.fillRect(0,0,W,H);
+if(mr&&mr.state=='recording'&&e>=T){mr.stop();au.pause()}requestAnimationFrame(frame)}
+function start(){t0=performance.now();if(au.src){au.currentTime=0;au.play()}}
+function scene(n){DEBUG=(n-1+S.length)%S.length+1;start()}
+mus.onchange=()=>{au.src=URL.createObjectURL(mus.files[0])};
+play.onclick=start;dbg.hidden=!DEBUG;prev.onclick=()=>scene(DEBUG-1);next.onclick=()=>scene(DEBUG+1);
+onkeydown=e=>{if(DEBUG&&e.key=='ArrowLeft')scene(DEBUG-1);if(DEBUG&&e.key=='ArrowRight')scene(DEBUG+1)};
+rec.onclick=()=>{try{DEBUG=0;dbg.hidden=true;const s=cv.captureStream(30);if(au.src){if(!ac){ac=new AudioContext();dest=ac.createMediaStreamDestination();const n=ac.createMediaElementSource(au);n.connect(dest);n.connect(ac.destination)}ac.resume();s.addTrack(dest.stream.getAudioTracks()[0])}
+const c=[],type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';mr=new MediaRecorder(s,{mimeType:type,videoBitsPerSecond:8e6});mr.ondataavailable=e=>c.push(e.data);
+mr.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(c,{type}));a.download='tac-gia-2027.'+type.slice(6);a.click()};start();mr.start()}catch(e){rec.textContent='Không xuất được video trên thiết bị này'}};
+device();requestAnimationFrame(frame);
+</script></body></html>
