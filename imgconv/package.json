@@ -1,0 +1,19 @@
+{
+  "name": "imgconv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CLI chuyển đổi ảnh hàng loạt: PNG/JPG sang WebP/AVIF và ngược lại sang PNG",
+  "type": "module",
+  "bin": {
+    "imgconv": "bin/imgconv.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}

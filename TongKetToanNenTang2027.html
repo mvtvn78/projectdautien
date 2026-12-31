@@ -1,15 +1,18 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhà Văn Học Mạng chào 2027</title><style>body{margin:0;background:#000;color:#fff;font:15px "Be Vietnam Pro",sans-serif;text-align:center}canvas{width:100%;max-height:85vh;object-fit:contain}nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:8px}button{font:inherit;padding:6px 14px}</style>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhà Văn Học Mạng chào 2027</title><style>body{margin:0;background:#000;color:#fff;font:15px "Be Vietnam Pro",sans-serif;text-align:center}canvas{width:100%;max-height:85vh;object-fit:contain}nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:8px}button{font:inherit;padding:6px 14px}.prod{overflow:hidden}.prod nav{display:none}.prod canvas{display:block;width:100vw;height:100vh;height:100dvh;max-height:none}</style>
 <canvas id="cv" width="1280" height="720"></canvas><nav><button id="play">Phát lại</button><span id="dbg" hidden><button id="prev">Cảnh trước</button> <b id="num"></b> <button id="next">Cảnh sau</button></span><button id="rec">Xuất video</button><label>Chọn 8 ảnh <input type="file" id="pic" accept="image/*" multiple></label><label>Nhạc nền <input type="file" id="mus" accept="audio/*"></label></nav><audio id="au" loop></audio>
 <script>
-// ===== CẤU HÌNH (đổi được qua URL: ?debug=3&speed=1.5&view=mobile) =====
+// ===== CẤU HÌNH (đổi được qua URL: ?mode=dev&debug=3&speed=1.5&view=mobile) =====
 const Q=new URLSearchParams(location.search);
+const MODE=Q.get('mode')||'prod';  // 'prod' = ẩn thanh công cụ, nội dung chiếm trọn màn hình | 'dev' = hiện thanh công cụ
+const LOOP=MODE!='dev';             // prod: hết cảnh cuối thì tự quay lại cảnh đầu; dev: dừng ở cảnh cuối
+document.body.classList.toggle('prod',MODE!='dev');
 let SPEED=+Q.get('speed')||1;      // 1 = thường, 2 = nhanh gấp đôi, 0.5 = chậm một nửa
 let DEBUG=+Q.get('debug')||0;      // 0 = chạy như video, 1..8 = chỉ chạy cảnh đó
 const VIEW=Q.get('view')||'auto';  // 'auto' | 'mobile' | 'laptop'
 const MOBILE=VIEW=='mobile'||(VIEW=='auto'&&matchMedia('(orientation:portrait)').matches);
 // THAY ẢNH: điền đường dẫn (vd "anh/1.jpg") theo đúng thứ tự cảnh, hoặc bấm "Chọn 8 ảnh"
-const IMG=["Images/1.png","Images/2.png","Images/3.png","Images/4.png","Images/5.png","Images/6.png","Images/7.png","Images/8.png"];
-// SỬA LỜI: [tiêu đề, nội dung]
+const IMG=["https://res.cloudinary.com/vnebkgy6/image/upload/v1798730687/1.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730687/2.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730687/3.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730688/4.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730688/5.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730688/6.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730688/7.webp","https://res.cloudinary.com/vnebkgy6/image/upload/v1798730687/8.webp"];
+// SỬA LỜI: [tiêu đề, nội dung]. Tiêu đề bắt đầu bằng con số sẽ tự tách số ra thật to; dùng \n để tự ngắt dòng tiêu đề
 const S=[
 ["Tháng 7, 2026", "Một hành trình nhỏ bắt đầu. Nhà Văn Học Mạng chính thức mở những trang đầu tiên, chờ đón những câu chuyện được viết nên."],
  ["750 tác giả", "750 người viết đã tìm đến đây, mang theo những ý tưởng, những ước mơ và cả những câu chuyện mà họ muốn được sẻ chia."],
@@ -18,18 +21,38 @@ const S=[
   ["750 thành viên", "Cùng 66.657 lượt xem, đó không chỉ là những con số, mà còn là sự hiện diện của những người viết, người đọc đã cùng nhau giữ cho những câu chuyện tiếp tục được lan tỏa."],
   ["Gửi tác giả", "Chúc bạn một năm mới luôn dồi dào ý tưởng, giữ được ngọn lửa sáng tạo và niềm vui mỗi khi cầm bút. Mong rằng dù hành trình có dài đến đâu, bạn vẫn đủ kiên nhẫn để đưa câu chuyện của mình đi đến trang cuối cùng."],
   ["Gửi độc giả", "Cảm ơn bạn đã ghé đọc, đã kiên nhẫn chờ đợi từng chương mới và dành những lời động viên cho người viết. Chúc bạn năm mới tìm thấy thật nhiều câu chuyện hay, và biết đâu, sẽ có một câu chuyện khiến bạn nhớ mãi không quên."],
-  ["Chúc mừng năm mới 2027", "Một năm mới lại mở ra, mang theo những câu chuyện chưa kể và những hành trình chưa bắt đầu. Người viết, người đọc, chúng ta hãy cùng nhau bước sang chương mới nhé!"]
+  ["Chúc mừng\nnăm mới 2027", "Một năm mới lại mở ra, mang theo những câu chuyện chưa kể và những hành trình chưa bắt đầu. Người viết, người đọc, chúng ta hãy cùng nhau bước sang chương mới nhé!"]
 ];
-function draw(i,k){x.fillStyle='#3b1f2b';x.fillRect(0,0,W,CH);x.fillStyle='#fbf8ef';
-const flip=Math.max(0,1-k);
+// GIAO DIỆN TRANG CHỮ: phông có sẵn trong máy, đủ dấu tiếng Việt, không cần tải
+const SERIF='"Palatino Linotype",Cambria,"Noto Serif","Times New Roman",serif';
+// Bảng màu theo logo (#026cf7): nen = nền ngoài và màu chuyển cảnh, giay = giấy trắng
+const INK={nen:'#026cf7',giay:'#fcfdff',title:'#0a5be0',body:'#14264a',line:'#4b93fa'};
+if(LOOP)document.body.style.background=INK.nen; // prod: phần dư quanh khung hình cùng màu nền, không còn viền đen
+// Khung trang chữ (đối xứng với khung ảnh) và cỡ chữ; nội dung dài quá sẽ tự thu nhỏ cho vừa
+const PAGE=MOBILE?{x:60,y:712,w:600,h:508,pad:34,num:124,label:44,title:62,body:35}
+                 :{x:670,y:80,w:520,h:560,pad:38,num:138,label:46,title:64,body:31};
+function draw(i,k){x.fillStyle=INK.nen;x.fillRect(0,0,W,CH);x.fillStyle=INK.giay;
+const flip=Math.pow(Math.max(0,1-k),2);
 if(MOBILE){x.fillRect(30,30,660,1220);photo(i,60,60,600,620,1+k*.005);
-const g=x.createLinearGradient(0,700,0,750);g.addColorStop(0,'#0003');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(30,700,660,50);
-words(i,360,810,590,k,'#7a1f33','#2b2b2b',58);x.fillStyle='#eee8d8';x.fillRect(30,700,660,550*flip)}
+paper(30,696,660,554);shade(0,696,0,730,30,696,660,34,.13);
+words(i,k);cover(30,696,660,554*flip)}
 else{x.fillRect(60,50,1160,620);photo(i,90,80,520,560,1+k*.005);
-const g=x.createLinearGradient(640,0,690,0);g.addColorStop(0,'#0003');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(640,50,50,620);
-words(i,930,240,470,k,'#7a1f33','#2b2b2b',52);x.fillStyle='#eee8d8';x.fillRect(640,50,580*flip,620)}}
-cv.width=MOBILE?720:1280;cv.height=MOBILE?1280:720;
+paper(640,50,580,620);shade(640,0,715,0,640,50,75,620,.24);
+words(i,k);cover(640,50,580*flip,620)}}
+// Nền giấy: sáng ở giữa, ngả xanh rất nhạt dần ra mép
+function paper(X,Y,w,h){const g=x.createRadialGradient(X+w/2,Y+h*.45,40,X+w/2,Y+h*.45,Math.max(w,h)*.75);
+g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#f8fbff');g.addColorStop(1,'#e3eefe');x.fillStyle=g;x.fillRect(X,Y,w,h)}
+// Bóng gáy sách, tắt dần mềm
+function shade(x0,y0,x1,y1,X,Y,w,h,a){const g=x.createLinearGradient(x0,y0,x1,y1);
+for(let t=0;t<=1;t+=.125)g.addColorStop(t,`rgba(8,48,120,${a*(1-t)**2.4})`);x.fillStyle=g;x.fillRect(X,Y,w,h)}
+// Trang giấy đang lật
+function cover(X,Y,w,h){if(w<1||h<1)return;const g=MOBILE?x.createLinearGradient(0,Y,0,Y+h):x.createLinearGradient(X,0,X+w,0);
+g.addColorStop(0,'#c3d9fa');g.addColorStop(.35,'#f3f8ff');g.addColorStop(.85,'#eaf2fe');g.addColorStop(1,'#bdd5f8');
+x.save();x.shadowColor='rgba(4,40,110,.35)';x.shadowBlur=36;x.fillStyle=g;x.fillRect(X,Y,w,h);x.restore()}
 const x=cv.getContext('2d'),W=MOBILE?720:1280,CH=MOBILE?1280:720,D=6,T=S.length*D,im=[];let t0=performance.now(),P=[],nf=0,mr,ac,dest;
+// Vẽ ở độ phân giải gấp r lần để chữ sắc nét; toạ độ trong code vẫn giữ nguyên hệ 1280x720 / 720x1280
+function setRes(r){cv.width=W*r;cv.height=CH*r;x.setTransform(r,0,0,r,0,0);x.imageSmoothingQuality='high'}
+setRes(2);
 function load(i,src){const a=new Image();a.onload=()=>im[i]=a;a.src=src}
 IMG.forEach((s,i)=>s&&load(i,s));
 pic.onchange=()=>[...pic.files].slice(0,8).forEach((f,i)=>load(i,URL.createObjectURL(f)));
@@ -37,17 +60,40 @@ mus.onchange=()=>{au.src=URL.createObjectURL(mus.files[0])};
 function photo(i,X,Y,w,h,z){x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();const a=im[i];
 if(a){const s=Math.max(w/a.width,h/a.height)*z,aw=a.width*s,ah=a.height*s;x.drawImage(a,X+(w-aw)/2+(i%2?1:-1)*(z-1)*w/3,Y+(h-ah)/2,aw,ah)}
 else{const g=x.createLinearGradient(X,Y,X+w,Y+h);g.addColorStop(0,`hsl(${i*45+200},45%,45%)`);g.addColorStop(1,`hsl(${i*45+260},50%,18%)`);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle='#fff9';x.font='28px "Be Vietnam Pro"';x.textAlign='center';x.fillText('Khung ảnh '+(i+1),X+w/2,Y+h*.3)}x.restore()}
-function text(str,X,Y,max,size,font,color){x.font=`${size}px ${font}`;x.fillStyle=color;x.textAlign='center';let l='';
-for(const w of str.split(' ')){if(l&&x.measureText(l+w).width>max){x.fillText(l,X,Y);Y+=size*1.4;l=''}l+=w+' '}x.fillText(l,X,Y);return Y+size*1.4}
-function words(i,X,Y,max,k,c1,c2,size=56){const e=Math.min(1,k/1.2);x.save();x.globalAlpha=e;const y=text(S[i][0],X,Y+(1-e)*30,max,size,'700 "Playfair Display"',c1);x.globalAlpha=Math.max(0,Math.min(1,(k-.7)));text(S[i][1],X,y+10,max,MOBILE?36:30,'"Be Vietnam Pro"',c2);x.restore()}
-function fire(dt){if((nf-=dt)<0){nf=.35;const X=80+Math.random()*(W-160),Y=60+Math.random()*CH*.4,h=Math.random()*360;for(let i=0;i<70;i++){const a=i*.0898,v=60+Math.random()*180;P.push({x:X,y:Y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1.5,h})}}}
-function sparks(dt){x.save();x.globalCompositeOperation='lighter';P=P.filter(p=>(p.l-=dt)>0);for(const p of P){p.v+=70*dt;x.strokeStyle=`hsla(${p.h},100%,65%,${Math.min(1,p.l)})`;x.lineWidth=3;x.beginPath();x.moveTo(p.x,p.y);p.x+=p.u*dt;p.y+=p.v*dt;x.lineTo(p.x-p.u*.04,p.y-p.v*.04);x.stroke()}x.restore()}
+// Ngắt dòng rồi cân lại để các dòng dài đều nhau, không rớt một chữ lẻ ở cuối
+function wrap(str,max,font){x.font=font;const fit=m=>{const r=[];let l='';for(const w of str.split(' ')){const n=l?l+' '+w:w;if(l&&x.measureText(n).width>m){r.push(l);l=w}else l=n}r.push(l);return r};
+const n=fit(max).length;let lo=max*.55,hi=max;while(hi-lo>2){const m=(lo+hi)/2;fit(m).length>n?lo=m:hi=m}return fit(hi)}
+// Dàn trang một cảnh: trả về các dòng chữ kèm vị trí, đã canh giữa theo chiều dọc
+const pages=[];
+function layout(i){if(pages[i])return pages[i];const p=PAGE,max=p.w-p.pad*2,[head,body]=S[i],m=head.match(/^([\d.,]+)\s+(.+)$/);
+for(let z=1;;z-=.03){const L=[],bs=p.body*z;let y=0;const add=(t,font,color,part)=>L.push({t,font,color,part,y});
+if(m){const f=`700 ${p.num}px ${SERIF}`;y+=p.num*.7;add(m[1],f,INK.title,0);
+y+=p.label*1.5;add(m[2],`italic 400 ${p.label}px ${SERIF}`,INK.title,0);y+=p.label*.25}
+else{const f=`700 ${p.title}px ${SERIF}`;head.split('\n').flatMap(t=>wrap(t,max,f)).forEach((t,n)=>{y+=p.title*(n?1.16:.8);add(t,f,INK.title,0)});y+=p.title*.22}
+y+=26;const rule=y;y+=32;
+const f=`400 ${bs}px ${SERIF}`;wrap(body,max,f).forEach((t,n)=>{y+=bs*(n?1.46:.85);add(t,f,INK.body,1)});y+=bs*.2;
+if(y<=p.h-56||z<.6){const top=p.y+(p.h-y)/2;L.forEach(l=>l.y+=top);return pages[i]={L,rule:top+rule}}}}
+// Khung viền mảnh, bốn góc lượn vào trong
+function border(X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.lineTo(X+w-r,Y);x.arc(X+w,Y,r,Math.PI,Math.PI/2,true);x.lineTo(X+w,Y+h-r);x.arc(X+w,Y+h,r,-Math.PI/2,Math.PI,true);
+x.lineTo(X+r,Y+h);x.arc(X,Y+h,r,0,-Math.PI/2,true);x.lineTo(X,Y+r);x.arc(X,Y,r,Math.PI/2,0,true);x.closePath();x.stroke()}
+// Nét trang trí giữa tiêu đề và nội dung, mở dần từ giữa ra
+function ornament(cx,y,e){const n=96*e;x.fillStyle=INK.line;for(const d of[-1,1]){x.beginPath();x.moveTo(cx+d*14,y-1.1);x.lineTo(cx+d*(14+n),y);x.lineTo(cx+d*14,y+1.1);x.fill()}
+x.beginPath();x.moveTo(cx,y-6);x.lineTo(cx+6,y);x.lineTo(cx,y+6);x.lineTo(cx-6,y);x.fill()}
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+function words(i,k){const p=PAGE,cx=p.x+p.w/2,{L,rule}=layout(i),a=ease((k-.15)/.9),b=ease((k-.6)/.9);
+x.save();x.strokeStyle=INK.line;x.lineWidth=1.25;x.globalAlpha=.6;border(p.x,p.y,p.w,p.h,16);
+x.textAlign='center';for(const l of L){const e=l.part?b:a;x.globalAlpha=e;x.font=l.font;x.fillStyle=l.color;x.fillText(l.t,cx,l.y+(1-e)*18)}
+x.globalAlpha=a;ornament(cx,rule,a);x.restore()}
+// Màu pháo hoa: chọn các màu nổi trên cả nền xanh lẫn giấy trắng; bay qua trang chữ thì nhạt đi để không che lời
+const FIRE=['#ffb300','#ff4f79','#ff7a1a','#ffd23f','#ff8fb1'];
+function fire(dt){if((nf-=dt)<0){nf=.35;const X=80+Math.random()*(W-160),Y=60+Math.random()*CH*.4,h=FIRE[Math.random()*FIRE.length|0];for(let i=0;i<70;i++){const a=i*.0898,v=60+Math.random()*180;P.push({x:X,y:Y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1.5,h})}}}
+function sparks(dt){x.save();x.lineCap='round';P=P.filter(p=>(p.l-=dt)>0);for(const p of P){p.v+=70*dt;const on=p.x>PAGE.x&&p.x<PAGE.x+PAGE.w&&p.y>PAGE.y&&p.y<PAGE.y+PAGE.h;x.globalAlpha=Math.min(1,p.l)*(on?.22:1);x.strokeStyle=p.h;x.lineWidth=3.5;x.beginPath();x.moveTo(p.x,p.y);p.x+=p.u*dt;p.y+=p.v*dt;x.lineTo(p.x-p.u*.04,p.y-p.v*.04);x.stroke()}x.restore()}
 let last=0;
 function frame(now){const el=Math.max(0,(now-t0)/1000)*SPEED,real=Math.min(.05,Math.max(0,(now-last)/1000)),dt=real*SPEED;last=now;
-let i,k;if(DEBUG){i=DEBUG-1;k=Math.min(el,D-.5)}else{const t=Math.min(T-.001,el);i=t/D|0;k=t-i*D}
-draw(i,k);if(i>=5)fire(dt);sparks(dt);
-const out=!DEBUG&&i<S.length-1?(k-D+.4)*2.5:0;
-x.fillStyle=`rgba(0,0,0,${Math.max(0,1-k*2.5,out)})`;x.fillRect(0,0,W,CH);
+let i,k;if(DEBUG){i=DEBUG-1;k=Math.min(el,D-.5)}else{const t=LOOP?el%T:Math.min(T-.001,el);i=t/D|0;k=t-i*D}
+draw(i,k);if(i>=5)fire(dt);else P=[];sparks(dt);
+const out=!DEBUG&&(LOOP||i<S.length-1)?(k-D+.4)*2.5:0;
+x.globalAlpha=Math.min(1,Math.max(0,1-k*2.5,out));x.fillStyle=INK.nen;x.fillRect(0,0,W,CH);x.globalAlpha=1;
 if(mr&&mr.state=='recording'&&el>=T){mr.stop();au.pause()}requestAnimationFrame(frame)}
 function start(){t0=performance.now();P=[];nf=0;if(au.src){au.currentTime=0;au.play()}}
 function scene(n){DEBUG=(n-1+S.length)%S.length+1;label();start()}
@@ -56,8 +102,9 @@ prev.onclick=()=>scene(DEBUG-1);next.onclick=()=>scene(DEBUG+1);
 onkeydown=e=>{if(DEBUG&&e.key=='ArrowLeft')scene(DEBUG-1);if(DEBUG&&e.key=='ArrowRight')scene(DEBUG+1)};
 DEBUG=Math.min(S.length,Math.max(0,DEBUG|0));label();
 play.onclick=start;
-rec.onclick=()=>{try{DEBUG=0;label();const s=cv.captureStream(30);if(au.src){if(!ac){ac=new AudioContext();dest=ac.createMediaStreamDestination();const n=ac.createMediaElementSource(au);n.connect(dest);n.connect(ac.destination)}ac.resume();s.addTrack(dest.stream.getAudioTracks()[0])}
-const c=[],type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';mr=new MediaRecorder(s,{mimeType:type,videoBitsPerSecond:8e6});mr.ondataavailable=e=>c.push(e.data);
-mr.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(c,{type}));a.download='chao-2027.'+type.slice(6);a.click()};start();mr.start()}catch(e){rec.textContent='Lỗi: hãy chọn ảnh bằng nút "Chọn 8 ảnh"'}};
-document.fonts.load('700 40px "Playfair Display"','ữ');document.fonts.load('30px "Be Vietnam Pro"','ữ');requestAnimationFrame(frame);
+rec.onclick=()=>{try{DEBUG=0;label();setRes(1.5);S.forEach((_,n)=>draw(n,1)); // vẽ thử đủ 8 ảnh để báo lỗi ngay nếu trình duyệt chặn ảnh
+const s=cv.captureStream(30);if(au.src){if(!ac){ac=new AudioContext();dest=ac.createMediaStreamDestination();const n=ac.createMediaElementSource(au);n.connect(dest);n.connect(ac.destination)}ac.resume();s.addTrack(dest.stream.getAudioTracks()[0])}
+const c=[],type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';mr=new MediaRecorder(s,{mimeType:type,videoBitsPerSecond:12e6});mr.ondataavailable=e=>c.push(e.data);
+mr.onstop=()=>{setRes(2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(c,{type}));a.download='chao-2027.'+type.slice(6);a.click()};start();mr.start()}catch(e){setRes(2);rec.textContent='Lỗi: hãy chọn ảnh bằng nút "Chọn 8 ảnh"'}};
+requestAnimationFrame(frame);
 </script>
